@@ -309,7 +309,7 @@ function gambar(){
   $('komda').innerHTML=Object.keys(perKomda).sort().map((k,i)=>`<span style="animation-delay:${(i*0.07).toFixed(2)}s">${k}: <b>${fmt(perKomda[k])}</b> peserta</span>`).join('');
   $('catatan-ringkas').textContent='Angka mengikuti saringan pada menu Daftar Sekolah.';
   $('info-daftar').textContent=`Menampilkan ${fmt(d.length)} sekolah · ${fmt(pesertaBenar)} peserta dari sekolah yang datanya sudah benar.`;
-  $('isi-daftar').innerHTML=d.map(x=>`<tr><td><b>${x.nama}</b><br><span class="kecil">NPSN ${x.npsn}</span></td><td>${x.kecamatan||'-'}</td><td>${x.komda}</td><td>${x.peserta?fmt(x.peserta):'-'}</td><td><span class="lencana b-${x.status}">${LABEL[x.status]}</span></td><td class="kecil">${x.keterangan||''}</td><td>${x.status==='benar'?'':`<button class="tombol-upload" data-upload="${x.npsn}">⬆️ Upload Peserta</button>`}</td></tr>`).join('')
+  $('isi-daftar').innerHTML=d.map(x=>`<tr><td><b>${x.nama}</b><br><span class="kecil">NPSN ${x.npsn}</span></td><td>${x.kecamatan||'-'}</td><td>${x.komda}</td><td>${x.peserta?fmt(x.peserta):'-'}</td><td><span class="lencana b-${x.status}">${LABEL[x.status]}</span></td><td class="kecil">${x.status==='benar'?'':(x.keterangan||'')}</td><td>${x.status==='benar'?'':`<button class="tombol-upload" data-upload="${x.npsn}">⬆️ Upload Peserta</button>`}</td></tr>`).join('')
     ||'<tr><td colspan="7">Tidak ada sekolah yang cocok dengan saringan.</td></tr>';
 }
 function tautanSah(u){return typeof u==='string'&&/^https?:\/\//i.test(u.trim())?u.trim():''}
@@ -384,7 +384,7 @@ function infoUpload(){
   const x=PETA[$('up-npsn').value.trim()],box=$('up-info');
   if(!x){box.className='info-sekolah';box.innerHTML='';return null}
   box.className='info-sekolah tampil';
-  box.innerHTML=`<b>${x.nama}</b><br><span class="kecil">NPSN ${x.npsn} · ${x.kecamatan||'-'} · Komda ${x.komda}</span><br><span class="lencana b-${x.status}">${LABEL[x.status]}</span>${x.keterangan?`<br><span class="kecil">${x.keterangan}</span>`:''}`;
+  box.innerHTML=`<b>${x.nama}</b><br><span class="kecil">NPSN ${x.npsn} · ${x.kecamatan||'-'} · Komda ${x.komda}</span><br><span class="lencana b-${x.status}">${LABEL[x.status]}</span>${x.status!=='benar'&&x.keterangan?`<br><span class="kecil">${x.keterangan}</span>`:''}`;
   return x;
 }
 $('up-npsn').addEventListener('input',infoUpload);
