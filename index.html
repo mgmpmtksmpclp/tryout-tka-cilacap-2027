@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Peserta TKA — MGMP Matematika SMP Kab. Cilacap</title>
+<style>
+:root{--bg:#f4f6fb;--kartu:#fff;--teks:#1f2937;--redup:#6b7280;--garis:#e5e7eb;--aksen:#0f766e;--benar:#15803d;--perbaikan:#b45309;--belum:#b91c1c}
+@media(prefers-color-scheme:dark){:root{--bg:#111827;--kartu:#1f2937;--teks:#f3f4f6;--redup:#9ca3af;--garis:#374151;--aksen:#2dd4bf;--benar:#4ade80;--perbaikan:#fbbf24;--belum:#f87171}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--teks)}
+header{background:linear-gradient(135deg,#0f766e,#2563eb);color:#fff;padding:28px 16px;text-align:center}
+header h1{margin:0 0 6px;font-size:26px}header p{margin:0;opacity:.92;font-size:14px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:16px;margin:0 0 16px}
+.kartu h2{margin:0 0 12px;font-size:18px}
+.ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.angka{border:1px solid var(--garis);border-radius:12px;padding:12px;text-align:center}
+.angka b{display:block;font-size:28px;line-height:1.1}.angka span{font-size:13px;color:var(--redup)}
+.komda{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.komda span{border:1px solid var(--garis);border-radius:999px;padding:4px 12px;font-size:13px}
+label{font-size:13px;font-weight:700;color:var(--redup);display:block;margin:0 0 4px}
+input,select{width:100%;padding:10px;border:1px solid var(--garis);border-radius:10px;background:var(--kartu);color:var(--teks);font-size:15px}
+.saring{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+@media(max-width:640px){.saring{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid var(--garis);padding:8px;text-align:left;vertical-align:top}
+th{color:var(--redup);font-size:13px}
+.bungkus{overflow-x:auto}
+.lencana{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.b-benar{color:var(--benar);border:1px solid var(--benar)}
+.b-perbaikan{color:var(--perbaikan);border:1px solid var(--perbaikan)}
+.b-belum{color:var(--belum);border:1px solid var(--belum)}
+.kecil{font-size:12px;color:var(--redup)}
+.hasil{margin-top:12px}
+.murid{border:1px solid var(--garis);border-radius:12px;padding:12px;margin:0 0 8px}
+footer{text-align:center;color:var(--redup);font-size:13px;padding:8px 16px 28px}
+</style>
+</head>
+<body>
+<header>
+<h1>Data Peserta TKA</h1>
+<p>MGMP Matematika SMP Kabupaten Cilacap · Data diperbarui <span id="tgl">…</span></p>
+</header>
+<main>
+<section class="kartu">
+<h2>Ringkasan</h2>
+<div class="ringkas" id="ringkas"></div>
+<div class="komda" id="komda"></div>
+<p class="kecil" id="catatan-ringkas"></p>
+</section>
+
+<section class="kartu">
+<h2>Cek NISN Murid</h2>
+<label for="cari-murid">NISN atau nama murid</label>
+<input id="cari-murid" type="search" placeholder="Contoh: 0119534796" autocomplete="off">
+<div class="hasil" id="hasil-murid"><p class="kecil">Ketik NISN (10 digit) atau nama murid untuk mengecek apakah datanya sudah tercatat benar.</p></div>
+</section>
+
+<section class="kartu">
+<h2>Daftar Sekolah</h2>
+<div class="saring">
+<div><label for="cari-sekolah">Cari nama sekolah / NPSN</label><input id="cari-sekolah" type="search" placeholder="Contoh: Majenang" autocomplete="off"></div>
+<div><label for="saring-komda">Komda</label><select id="saring-komda"><option value="">Semua Komda</option></select></div>
+<div><label for="saring-status">Status data</label><select id="saring-status">
+<option value="">Semua status</option><option value="benar">Data Sudah Benar</option>
+<option value="perbaikan">Perlu Perbaikan</option><option value="belum">Belum Mengumpulkan</option></select></div>
+</div>
+<p class="kecil" id="info-daftar"></p>
+<div class="bungkus"><table>
+<thead><tr><th>Sekolah</th><th>Kecamatan</th><th>Komda</th><th>Peserta</th><th>Status</th><th>Keterangan</th></tr></thead>
+<tbody id="isi-daftar"></tbody>
+</table></div>
+</section>
+</main>
+<footer>Data peserta Tes Kemampuan Akademik (TKA) kelas 9 SMP Kabupaten Cilacap.</footer>
+<script>
+const LABEL={benar:'Data Sudah Benar',perbaikan:'Perlu Perbaikan',belum:'Belum Mengumpulkan'};
+let SEKOLAH=[],MURID=[],PETA={};
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('id-ID');
+function tersaring(){
+  const q=$('cari-sekolah').value.trim().toLowerCase(),k=$('saring-komda').value,s=$('saring-status').value;
+  return SEKOLAH.filter(x=>(!q||x.nama.toLowerCase().includes(q)||x.npsn.includes(q))&&(!k||x.komda===k)&&(!s||x.status===s));
+}
+function gambar(){
+  const d=tersaring();
+  const benar=d.filter(x=>x.status==='benar'),perb=d.filter(x=>x.status==='perbaikan'),belum=d.filter(x=>x.status==='belum');
+  const pesertaBenar=benar.reduce((a,x)=>a+x.peserta,0);
+  $('ringkas').innerHTML=[
+    [fmt(pesertaBenar),'Peserta data benar'],[fmt(d.length),'Sekolah tampil'],
+    [fmt(benar.length),'Data Sudah Benar'],[fmt(perb.length),'Perlu Perbaikan'],[fmt(belum.length),'Belum Mengumpulkan']
+  ].map(x=>`<div class="angka"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  const perKomda={};
+  d.forEach(x=>{if(x.status==='benar')perKomda[x.komda]=(perKomda[x.komda]||0)+x.peserta});
+  $('komda').innerHTML=Object.keys(perKomda).sort().map(k=>`<span>${k}: <b>${fmt(perKomda[k])}</b> peserta</span>`).join('');
+  $('catatan-ringkas').textContent='Angka mengikuti saringan daftar sekolah di bawah.';
+  $('info-daftar').textContent=`Menampilkan ${fmt(d.length)} sekolah · ${fmt(pesertaBenar)} peserta dari sekolah yang datanya sudah benar.`;
+  $('isi-daftar').innerHTML=d.map(x=>`<tr><td><b>${x.nama}</b><br><span class="kecil">NPSN ${x.npsn}</span></td><td>${x.kecamatan||'-'}</td><td>${x.komda}</td><td>${x.peserta?fmt(x.peserta):'-'}</td><td><span class="lencana b-${x.status}">${LABEL[x.status]}</span></td><td class="kecil">${x.keterangan||''}</td></tr>`).join('')
+    ||'<tr><td colspan="6">Tidak ada sekolah yang cocok dengan saringan.</td></tr>';
+}
+function cekMurid(){
+  const q=$('cari-murid').value.trim().toLowerCase(),box=$('hasil-murid');
+  if(q.length<3){box.innerHTML='<p class="kecil">Ketik NISN (10 digit) atau nama murid untuk mengecek apakah datanya sudah tercatat benar.</p>';return}
+  const cocok=MURID.filter(m=>m[0]===q||m[1].toLowerCase().includes(q)).slice(0,20);
+  if(!cocok.length){box.innerHTML='<p><b>NISN/nama tidak ditemukan.</b> Murid mungkin berasal dari sekolah yang datanya belum benar atau belum mengumpulkan — silakan cek status sekolahnya pada daftar di bawah.</p>';return}
+  box.innerHTML=cocok.map(m=>{const s=PETA[m[3]]||{};return `<div class="murid"><b>${m[1]}</b> <span class="lencana b-benar">Data Sudah Benar</span><br><span class="kecil">NISN ${m[0]} · Kelas ${m[2]||'-'} · ${s.nama||''} (NPSN ${m[3]})</span></div>`}).join('');
+}
+fetch('data.json').then(r=>r.json()).then(d=>{
+  SEKOLAH=d.sekolah;MURID=d.murid;$('tgl').textContent=d.diperbarui;
+  SEKOLAH.forEach(s=>PETA[s.npsn]=s);
+  [...new Set(SEKOLAH.map(s=>s.komda))].sort().forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;$('saring-komda').appendChild(o)});
+  gambar();
+});
+['cari-sekolah','saring-komda','saring-status'].forEach(id=>$(id).addEventListener('input',gambar));
+$('cari-murid').addEventListener('input',cekMurid);
+</script>
+</body>
+</html>
