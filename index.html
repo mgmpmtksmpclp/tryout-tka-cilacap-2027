@@ -72,6 +72,18 @@ main section.kartu.aktif{display:block}
 #sidebar a{transition:all .15s}
 #sidebar a:hover{transform:translateX(3px)}
 tbody tr:hover{background:var(--bg)}
+.form-upload{display:grid;gap:12px;max-width:640px}
+.form-upload textarea{width:100%;padding:10px;border:1px solid var(--garis);border-radius:10px;background:var(--kartu);color:var(--teks);font-size:15px;font-family:inherit}
+.info-sekolah{border:1px solid var(--garis);border-radius:12px;padding:12px;display:none}
+.info-sekolah.tampil{display:block}
+.pesan{border-radius:12px;padding:12px;display:none;font-weight:600}
+.pesan.sukses{display:block;border:1px solid var(--benar);color:var(--benar)}
+.pesan.gagal{display:block;border:1px solid var(--belum);color:var(--belum)}
+.pesan.info{display:block;border:1px solid var(--perbaikan);color:var(--perbaikan)}
+button.tombol{border:0;cursor:pointer;font-size:16px}
+button.tombol:disabled{opacity:.55;cursor:not-allowed}
+.tombol-upload{display:inline-block;margin-top:6px;background:var(--aksen);color:var(--tombol-teks);font-weight:700;font-size:13px;padding:6px 12px;border-radius:8px;border:0;cursor:pointer;white-space:nowrap}
+.tombol-upload:hover{opacity:.88}
 </style>
 </head>
 <body class="sembunyi">
@@ -87,6 +99,7 @@ tbody tr:hover{background:var(--bg)}
 <a href="#tautan-tryout">🔗 Tautan Tryout</a>
 <a href="#cek-nisn">🔎 Cek NISN Murid</a>
 <a href="#daftar-sekolah">🏫 Daftar Sekolah</a>
+<a href="#upload-peserta">⬆️ Upload Peserta</a>
 </nav>
 <div id="tirai"></div>
 <div class="isi">
@@ -124,9 +137,29 @@ tbody tr:hover{background:var(--bg)}
 </div>
 <p class="kecil" id="info-daftar"></p>
 <div class="bungkus"><table>
-<thead><tr><th>Sekolah</th><th>Kecamatan</th><th>Komda</th><th>Peserta</th><th>Status</th><th>Keterangan</th></tr></thead>
+<thead><tr><th>Sekolah</th><th>Kecamatan</th><th>Komda</th><th>Peserta</th><th>Status</th><th>Keterangan</th><th></th></tr></thead>
 <tbody id="isi-daftar"></tbody>
 </table></div>
+</section>
+<section class="kartu" id="upload-peserta">
+<h2>Upload Peserta</h2>
+<p class="kecil">Untuk sekolah yang datanya <b>perlu perbaikan</b> atau <b>belum mengumpulkan</b>: unggah file data peserta kelas 9 terbaru di sini. Format file .xlsx, .xls, atau .csv (maksimal 10 MB) dengan kolom <b>No, Nama, NIS, NISN, Kelas</b>. NISN harus 10 digit dan tersimpan sebagai teks agar nol di depan tidak hilang.</p>
+<form class="form-upload" id="form-upload" novalidate>
+<div><label for="up-npsn">NPSN sekolah</label>
+<input id="up-npsn" list="daftar-npsn" inputmode="numeric" placeholder="Contoh: 20331749" autocomplete="off">
+<datalist id="daftar-npsn"></datalist></div>
+<div class="info-sekolah" id="up-info"></div>
+<div><label for="up-pengirim">Nama pengirim</label>
+<input id="up-pengirim" placeholder="Contoh: Budi Santoso, S.Pd." autocomplete="name"></div>
+<div><label for="up-wa">Nomor WhatsApp aktif</label>
+<input id="up-wa" inputmode="tel" placeholder="Contoh: 081234567890" autocomplete="tel"></div>
+<div><label for="up-file">File data peserta</label>
+<input id="up-file" type="file" accept=".xlsx,.xls,.csv"></div>
+<div><label for="up-keterangan">Keterangan (opsional)</label>
+<textarea id="up-keterangan" rows="3" placeholder="Contoh: Perbaikan NISN 3 murid yang sebelumnya ganda"></textarea></div>
+<button class="tombol" id="up-kirim" type="submit">⬆️ Kirim File</button>
+<div class="pesan" id="up-pesan" role="status"></div>
+</form>
 </section>
 </main>
 <footer>Data peserta Tes Kemampuan Akademik (TKA) kelas 9 SMP Kabupaten Cilacap.</footer>
@@ -134,7 +167,7 @@ tbody tr:hover{background:var(--bg)}
 </div>
 <script>
 const LABEL={benar:'Data Sudah Benar',perbaikan:'Perlu Perbaikan',belum:'Belum Mengumpulkan'};
-let SEKOLAH=[],MURID=[],PETA={};
+let SEKOLAH=[],MURID=[],PETA={},UPLOAD_URL='';
 const $=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString('id-ID');
 function tersaring(){
@@ -154,8 +187,8 @@ function gambar(){
   $('komda').innerHTML=Object.keys(perKomda).sort().map(k=>`<span>${k}: <b>${fmt(perKomda[k])}</b> peserta</span>`).join('');
   $('catatan-ringkas').textContent='Angka mengikuti saringan pada menu Daftar Sekolah.';
   $('info-daftar').textContent=`Menampilkan ${fmt(d.length)} sekolah · ${fmt(pesertaBenar)} peserta dari sekolah yang datanya sudah benar.`;
-  $('isi-daftar').innerHTML=d.map(x=>`<tr><td><b>${x.nama}</b><br><span class="kecil">NPSN ${x.npsn}</span></td><td>${x.kecamatan||'-'}</td><td>${x.komda}</td><td>${x.peserta?fmt(x.peserta):'-'}</td><td><span class="lencana b-${x.status}">${LABEL[x.status]}</span></td><td class="kecil">${x.keterangan||''}</td></tr>`).join('')
-    ||'<tr><td colspan="6">Tidak ada sekolah yang cocok dengan saringan.</td></tr>';
+  $('isi-daftar').innerHTML=d.map(x=>`<tr><td><b>${x.nama}</b><br><span class="kecil">NPSN ${x.npsn}</span></td><td>${x.kecamatan||'-'}</td><td>${x.komda}</td><td>${x.peserta?fmt(x.peserta):'-'}</td><td><span class="lencana b-${x.status}">${LABEL[x.status]}</span></td><td class="kecil">${x.keterangan||''}</td><td>${x.status==='benar'?'':`<button class="tombol-upload" data-upload="${x.npsn}">⬆️ Upload Peserta</button>`}</td></tr>`).join('')
+    ||'<tr><td colspan="7">Tidak ada sekolah yang cocok dengan saringan.</td></tr>';
 }
 function tautanSah(u){return typeof u==='string'&&/^https?:\/\//i.test(u.trim())?u.trim():''}
 function tombolTryout(u,label){
@@ -190,8 +223,12 @@ fetch('data.json').then(r=>r.json()).then(d=>{
   SEKOLAH=d.sekolah;MURID=d.murid;$('tgl').textContent=d.diperbarui;
   SEKOLAH.forEach(s=>PETA[s.npsn]=s);
   [...new Set(SEKOLAH.map(s=>s.komda))].sort().forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;$('saring-komda').appendChild(o)});
+  UPLOAD_URL=tautanSah(d.uploadUrl);
+  $('daftar-npsn').innerHTML=SEKOLAH.map(x=>`<option value="${x.npsn}">${x.nama}</option>`).join('');
   gambarTryout(d.tautanTryout);
   gambar();
+  infoUpload();
+  if(!UPLOAD_URL)pesanUpload('info','Form upload sedang disiapkan. Silakan kembali lagi nanti, atau hubungi panitia MGMP.');
 });
 ['cari-sekolah','saring-komda','saring-status'].forEach(id=>$(id).addEventListener('input',gambar));
 $('cari-murid').addEventListener('input',cekMurid);
@@ -217,6 +254,56 @@ document.querySelectorAll('#sidebar a').forEach(a=>a.addEventListener('click',e=
 }));
 const awal=location.hash.slice(1);
 tampilBagian(document.getElementById(awal)?awal:'ringkasan');
+
+function pesanUpload(jenis,teks){
+  const p=$('up-pesan');p.className='pesan '+jenis;p.textContent=teks;
+}
+function infoUpload(){
+  const x=PETA[$('up-npsn').value.trim()],box=$('up-info');
+  if(!x){box.className='info-sekolah';box.innerHTML='';return null}
+  box.className='info-sekolah tampil';
+  box.innerHTML=`<b>${x.nama}</b><br><span class="kecil">NPSN ${x.npsn} · ${x.kecamatan||'-'} · Komda ${x.komda}</span><br><span class="lencana b-${x.status}">${LABEL[x.status]}</span>${x.keterangan?`<br><span class="kecil">${x.keterangan}</span>`:''}`;
+  return x;
+}
+$('up-npsn').addEventListener('input',infoUpload);
+$('isi-daftar').addEventListener('click',e=>{
+  const b=e.target.closest('[data-upload]');if(!b)return;
+  $('up-npsn').value=b.dataset.upload;infoUpload();
+  tampilBagian('upload-peserta');
+  history.replaceState(null,'','#upload-peserta');
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+$('form-upload').addEventListener('submit',e=>{
+  e.preventDefault();
+  const x=infoUpload();
+  if(!x){pesanUpload('gagal','NPSN tidak dikenal. Periksa kembali NPSN sekolah Bapak/Ibu.');return}
+  const pengirim=$('up-pengirim').value.trim(),wa=$('up-wa').value.trim();
+  if(!pengirim){pesanUpload('gagal','Nama pengirim wajib diisi.');return}
+  if(wa.replace(/\D/g,'').length<9){pesanUpload('gagal','Nomor WhatsApp wajib diisi dengan benar.');return}
+  const f=$('up-file').files[0];
+  if(!f){pesanUpload('gagal','File data peserta wajib dipilih.');return}
+  if(!/\.(xlsx|xls|csv)$/i.test(f.name)){pesanUpload('gagal','Format file harus .xlsx, .xls, atau .csv.');return}
+  if(f.size>10*1024*1024){pesanUpload('gagal','Ukuran file melebihi 10 MB.');return}
+  if(!UPLOAD_URL){pesanUpload('info','Form upload sedang disiapkan. Silakan kembali lagi nanti, atau hubungi panitia MGMP.');return}
+  const tombol=$('up-kirim');tombol.disabled=true;tombol.textContent='Mengirim…';
+  const baca=new FileReader();
+  baca.onload=()=>{
+    const isiBase64=String(baca.result).split(',')[1]||'';
+    fetch(UPLOAD_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({npsn:x.npsn,namaSekolah:x.nama,status:LABEL[x.status],
+        pengirim:pengirim,wa:wa,keterangan:$('up-keterangan').value.trim(),
+        namaFile:f.name,isiBase64:isiBase64})})
+    .then(r=>r.json())
+    .then(j=>{
+      if(j.ok){pesanUpload('sukses',j.pesan+' Nama file tersimpan: '+j.namaFile);$('form-upload').reset();infoUpload();}
+      else pesanUpload('gagal',j.pesan||'Pengiriman gagal, silakan coba lagi.');
+    })
+    .catch(()=>pesanUpload('gagal','Pengiriman gagal karena jaringan. Periksa koneksi lalu coba lagi.'))
+    .finally(()=>{tombol.disabled=false;tombol.textContent='⬆️ Kirim File';});
+  };
+  baca.onerror=()=>{tombol.disabled=false;tombol.textContent='⬆️ Kirim File';pesanUpload('gagal','File tidak bisa dibaca. Silakan pilih file lain.');};
+  baca.readAsDataURL(f);
+});
 </script>
 </body>
 </html>
