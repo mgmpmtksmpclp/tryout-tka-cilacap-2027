@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Data Peserta TKA — MGMP Matematika SMP Kab. Cilacap</title>
 <style>
-:root{--bg:#f4f6fb;--kartu:#fff;--teks:#1f2937;--redup:#6b7280;--garis:#e5e7eb;--aksen:#0f766e;--benar:#15803d;--perbaikan:#b45309;--belum:#b91c1c}
-@media(prefers-color-scheme:dark){:root{--bg:#111827;--kartu:#1f2937;--teks:#f3f4f6;--redup:#9ca3af;--garis:#374151;--aksen:#2dd4bf;--benar:#4ade80;--perbaikan:#fbbf24;--belum:#f87171}}
+:root{--bg:#f4f6fb;--kartu:#fff;--teks:#1f2937;--redup:#6b7280;--garis:#e5e7eb;--aksen:#0f766e;--tombol-teks:#fff;--benar:#15803d;--perbaikan:#b45309;--belum:#b91c1c}
+@media(prefers-color-scheme:dark){:root{--bg:#111827;--kartu:#1f2937;--teks:#f3f4f6;--redup:#9ca3af;--garis:#374151;--aksen:#2dd4bf;--tombol-teks:#111827;--benar:#4ade80;--perbaikan:#fbbf24;--belum:#f87171}}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--teks)}
 header{background:linear-gradient(135deg,#0f766e,#2563eb);color:#fff;padding:28px 16px;text-align:center}
 header h1{margin:0 0 6px;font-size:26px}header p{margin:0;opacity:.92;font-size:14px}
@@ -31,6 +31,14 @@ th{color:var(--redup);font-size:13px}
 .b-perbaikan{color:var(--perbaikan);border:1px solid var(--perbaikan)}
 .b-belum{color:var(--belum);border:1px solid var(--belum)}
 .kecil{font-size:12px;color:var(--redup)}
+.tryout-utama{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--aksen);border-radius:12px;padding:14px;margin:0 0 12px}
+.tryout-utama b{font-size:16px}
+.tryout-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tryout-komda{border:1px solid var(--garis);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.tryout-komda b{font-size:16px}
+.tombol{display:inline-block;background:var(--aksen);color:var(--tombol-teks);font-weight:700;text-decoration:none;text-align:center;padding:10px 18px;border-radius:10px}
+.tombol:hover{opacity:.88}
+.tombol-mati{display:inline-block;border:1px solid var(--garis);color:var(--redup);font-weight:700;text-align:center;padding:10px 18px;border-radius:10px;cursor:not-allowed}
 .hasil{margin-top:12px}
 .murid{border:1px solid var(--garis);border-radius:12px;padding:12px;margin:0 0 8px}
 footer{text-align:center;color:var(--redup);font-size:13px;padding:8px 16px 28px}
@@ -47,6 +55,13 @@ footer{text-align:center;color:var(--redup);font-size:13px;padding:8px 16px 28px
 <div class="ringkas" id="ringkas"></div>
 <div class="komda" id="komda"></div>
 <p class="kecil" id="catatan-ringkas"></p>
+</section>
+
+<section class="kartu">
+<h2>Tautan Tryout</h2>
+<div id="tryout-utama"></div>
+<div class="tryout-grid" id="tryout-komda"></div>
+<p class="kecil">Pilih tautan tryout sesuai Komda sekolah masing-masing. Komda yang tautannya belum tersedia silakan memakai tautan kabupaten di atas.</p>
 </section>
 
 <section class="kartu">
@@ -98,6 +113,28 @@ function gambar(){
   $('isi-daftar').innerHTML=d.map(x=>`<tr><td><b>${x.nama}</b><br><span class="kecil">NPSN ${x.npsn}</span></td><td>${x.kecamatan||'-'}</td><td>${x.komda}</td><td>${x.peserta?fmt(x.peserta):'-'}</td><td><span class="lencana b-${x.status}">${LABEL[x.status]}</span></td><td class="kecil">${x.keterangan||''}</td></tr>`).join('')
     ||'<tr><td colspan="6">Tidak ada sekolah yang cocok dengan saringan.</td></tr>';
 }
+function tautanSah(u){return typeof u==='string'&&/^https?:\/\//i.test(u.trim())?u.trim():''}
+function tombolTryout(u,label){
+  const sah=tautanSah(u);
+  return sah?`<a class="tombol" href="${sah}" target="_blank" rel="noopener">${label}</a>`
+            :'<span class="tombol-mati" aria-disabled="true">Belum tersedia</span>';
+}
+function gambarTryout(cfg){
+  cfg=cfg||{};
+  const utama=tautanSah(cfg.kabupaten);
+  $('tryout-utama').innerHTML=utama
+    ?`<div class="tryout-utama"><div><b>Tryout Kabupaten Cilacap</b><br><span class="kecil">${utama.replace(/^https?:\/\//,'')}</span></div>${tombolTryout(utama,'Buka Tryout')}</div>`
+    :'';
+  const perKomda=cfg.komda||{};
+  // daftar Komda dari konfigurasi, ditambah Komda di data yang belum ada di konfigurasi
+  const daftar=[...Object.keys(perKomda)];
+  [...new Set(SEKOLAH.map(s=>s.komda))].forEach(k=>{if(k&&k!=='-'&&!daftar.includes(k))daftar.push(k)});
+  $('tryout-komda').innerHTML=daftar.map(k=>{
+    const sekolahKomda=SEKOLAH.filter(s=>s.komda===k);
+    const peserta=sekolahKomda.filter(s=>s.status==='benar').reduce((a,s)=>a+s.peserta,0);
+    return `<div class="tryout-komda"><b>Komda ${k}</b><span class="kecil">${fmt(sekolahKomda.length)} sekolah · ${fmt(peserta)} peserta data benar</span>${tombolTryout(perKomda[k],'Buka Tryout')}</div>`;
+  }).join('');
+}
 function cekMurid(){
   const q=$('cari-murid').value.trim().toLowerCase(),box=$('hasil-murid');
   if(q.length<3){box.innerHTML='<p class="kecil">Ketik NISN (10 digit) atau nama murid untuk mengecek apakah datanya sudah tercatat benar.</p>';return}
@@ -109,6 +146,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{
   SEKOLAH=d.sekolah;MURID=d.murid;$('tgl').textContent=d.diperbarui;
   SEKOLAH.forEach(s=>PETA[s.npsn]=s);
   [...new Set(SEKOLAH.map(s=>s.komda))].sort().forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;$('saring-komda').appendChild(o)});
+  gambarTryout(d.tautanTryout);
   gambar();
 });
 ['cari-sekolah','saring-komda','saring-status'].forEach(id=>$(id).addEventListener('input',gambar));
