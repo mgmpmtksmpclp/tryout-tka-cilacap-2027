@@ -61,6 +61,17 @@ body.sembunyi #sidebar{margin-left:-240px}
 body.sembunyi #tirai{display:none}
 header h1{font-size:22px;padding:0 70px}
 }
+main section.kartu{display:none;animation:muncul .3s ease}
+main section.kartu.aktif{display:block}
+@keyframes muncul{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kartu{box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.kartu h2{font-size:20px;padding-bottom:8px;border-bottom:3px solid var(--aksen);display:inline-block}
+.angka{background:linear-gradient(160deg,var(--bg),var(--kartu))}
+.angka b{color:var(--aksen)}
+#sidebar{background:linear-gradient(180deg,var(--kartu),var(--bg))}
+#sidebar a{transition:all .15s}
+#sidebar a:hover{transform:translateX(3px)}
+tbody tr:hover{background:var(--bg)}
 </style>
 </head>
 <body class="sembunyi">
@@ -141,7 +152,7 @@ function gambar(){
   const perKomda={};
   d.forEach(x=>{if(x.status==='benar')perKomda[x.komda]=(perKomda[x.komda]||0)+x.peserta});
   $('komda').innerHTML=Object.keys(perKomda).sort().map(k=>`<span>${k}: <b>${fmt(perKomda[k])}</b> peserta</span>`).join('');
-  $('catatan-ringkas').textContent='Angka mengikuti saringan daftar sekolah di bawah.';
+  $('catatan-ringkas').textContent='Angka mengikuti saringan pada menu Daftar Sekolah.';
   $('info-daftar').textContent=`Menampilkan ${fmt(d.length)} sekolah · ${fmt(pesertaBenar)} peserta dari sekolah yang datanya sudah benar.`;
   $('isi-daftar').innerHTML=d.map(x=>`<tr><td><b>${x.nama}</b><br><span class="kecil">NPSN ${x.npsn}</span></td><td>${x.kecamatan||'-'}</td><td>${x.komda}</td><td>${x.peserta?fmt(x.peserta):'-'}</td><td><span class="lencana b-${x.status}">${LABEL[x.status]}</span></td><td class="kecil">${x.keterangan||''}</td></tr>`).join('')
     ||'<tr><td colspan="6">Tidak ada sekolah yang cocok dengan saringan.</td></tr>';
@@ -172,7 +183,7 @@ function cekMurid(){
   const q=$('cari-murid').value.trim().toLowerCase(),box=$('hasil-murid');
   if(q.length<3){box.innerHTML='<p class="kecil">Ketik NISN (10 digit) atau nama murid untuk mengecek apakah datanya sudah tercatat benar.</p>';return}
   const cocok=MURID.filter(m=>m[0]===q||m[1].toLowerCase().includes(q)).slice(0,20);
-  if(!cocok.length){box.innerHTML='<p><b>NISN/nama tidak ditemukan.</b> Murid mungkin berasal dari sekolah yang datanya belum benar atau belum mengumpulkan — silakan cek status sekolahnya pada daftar di bawah.</p>';return}
+  if(!cocok.length){box.innerHTML='<p><b>NISN/nama tidak ditemukan.</b> Murid mungkin berasal dari sekolah yang datanya belum benar atau belum mengumpulkan — silakan cek status sekolahnya pada menu Daftar Sekolah.</p>';return}
   box.innerHTML=cocok.map(m=>{const s=PETA[m[3]]||{};return `<div class="murid"><b>${m[1]}</b> <span class="lencana b-benar">Data Sudah Benar</span><br><span class="kecil">NISN ${m[0]} · Kelas ${m[2]||'-'} · ${s.nama||''} (NPSN ${m[3]})</span></div>`}).join('');
 }
 fetch('data.json').then(r=>r.json()).then(d=>{
@@ -192,11 +203,20 @@ function aturMenu(tampil){
 if(window.innerWidth>760)aturMenu(true);
 tombolMenu.addEventListener('click',()=>aturMenu(document.body.classList.contains('sembunyi')));
 $('tirai').addEventListener('click',()=>aturMenu(false));
-document.querySelectorAll('#sidebar a').forEach(a=>a.addEventListener('click',()=>{
-  document.querySelectorAll('#sidebar a').forEach(x=>x.classList.remove('aktif'));
-  a.classList.add('aktif');
+function tampilBagian(id){
+  document.querySelectorAll('main section.kartu').forEach(x=>x.classList.toggle('aktif',x.id===id));
+  document.querySelectorAll('#sidebar a').forEach(x=>x.classList.toggle('aktif',x.getAttribute('href')==='#'+id));
+}
+document.querySelectorAll('#sidebar a').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault();
+  const id=a.getAttribute('href').slice(1);
+  tampilBagian(id);
+  history.replaceState(null,'','#'+id);
+  window.scrollTo({top:0,behavior:'smooth'});
   if(window.innerWidth<=760)aturMenu(false);
 }));
+const awal=location.hash.slice(1);
+tampilBagian(document.getElementById(awal)?awal:'ringkasan');
 </script>
 </body>
 </html>
