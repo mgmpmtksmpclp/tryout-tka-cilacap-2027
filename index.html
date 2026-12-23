@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Data Peserta TKA — MGMP Matematika SMP Kab. Cilacap</title>
+<title>Try Out TKA — MGMP Matematika dan Bahasa Indonesia SMP Kabupaten Cilacap</title>
 <style>
 :root{--bg:#f4f6fb;--kartu:#fff;--teks:#1f2937;--redup:#6b7280;--garis:#e5e7eb;--aksen:#0f766e;--tombol-teks:#fff;--benar:#15803d;--perbaikan:#b45309;--belum:#b91c1c}
 @media(prefers-color-scheme:dark){:root{--bg:#111827;--kartu:#1f2937;--teks:#f3f4f6;--redup:#9ca3af;--garis:#374151;--aksen:#2dd4bf;--tombol-teks:#111827;--benar:#4ade80;--perbaikan:#fbbf24;--belum:#f87171}}
@@ -42,36 +42,67 @@ th{color:var(--redup);font-size:13px}
 .hasil{margin-top:12px}
 .murid{border:1px solid var(--garis);border-radius:12px;padding:12px;margin:0 0 8px}
 footer{text-align:center;color:var(--redup);font-size:13px;padding:8px 16px 28px}
+header{position:relative}
+#tombol-menu{position:absolute;left:14px;top:14px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:10px;padding:8px 14px;font-size:16px;font-weight:700;cursor:pointer}
+#tombol-menu:hover{background:rgba(255,255,255,.32)}
+.tata{display:flex;align-items:flex-start}
+#sidebar{width:230px;flex:0 0 230px;position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--kartu);border-right:1px solid var(--garis);padding:18px 12px;transition:margin .25s}
+#sidebar h3{margin:0 8px 12px;font-size:14px;color:var(--redup);text-transform:uppercase;letter-spacing:.06em}
+#sidebar a{display:block;padding:11px 12px;border-radius:10px;color:var(--teks);text-decoration:none;font-weight:600;margin:0 0 4px}
+#sidebar a:hover{background:var(--bg)}
+#sidebar a.aktif{background:var(--aksen);color:var(--tombol-teks)}
+.isi{flex:1;min-width:0}
+body.sembunyi #sidebar{margin-left:-230px}
+#tirai{display:none}
+@media(max-width:760px){
+#sidebar{position:fixed;left:0;top:0;z-index:30;box-shadow:0 0 40px rgba(0,0,0,.35)}
+body.sembunyi #sidebar{margin-left:-240px}
+#tirai{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20}
+body.sembunyi #tirai{display:none}
+header h1{font-size:22px;padding:0 70px}
+}
 </style>
 </head>
-<body>
+<body class="sembunyi">
 <header>
-<h1>Data Peserta TKA</h1>
-<p>MGMP Matematika SMP Kabupaten Cilacap · Data diperbarui <span id="tgl">…</span></p>
+<button id="tombol-menu" aria-label="Munculkan atau sembunyikan menu" aria-expanded="false">☰ Menu</button>
+<h1>Try Out TKA</h1>
+<p>MGMP Matematika dan Bahasa Indonesia SMP Kabupaten Cilacap</p>
 </header>
+<div class="tata">
+<nav id="sidebar" aria-label="Menu utama">
+<h3>Menu</h3>
+<a href="#ringkasan" class="aktif">📊 Ringkasan</a>
+<a href="#tautan-tryout">🔗 Tautan Tryout</a>
+<a href="#cek-nisn">🔎 Cek NISN Murid</a>
+<a href="#daftar-sekolah">🏫 Daftar Sekolah</a>
+</nav>
+<div id="tirai"></div>
+<div class="isi">
 <main>
-<section class="kartu">
+<section class="kartu" id="ringkasan">
 <h2>Ringkasan</h2>
+<p class="kecil">Data diperbarui <span id="tgl">…</span></p>
 <div class="ringkas" id="ringkas"></div>
 <div class="komda" id="komda"></div>
 <p class="kecil" id="catatan-ringkas"></p>
 </section>
 
-<section class="kartu">
+<section class="kartu" id="tautan-tryout">
 <h2>Tautan Tryout</h2>
 <div id="tryout-utama"></div>
 <div class="tryout-grid" id="tryout-komda"></div>
 <p class="kecil">Pilih tautan tryout sesuai Komda sekolah masing-masing. Komda yang tautannya belum tersedia silakan memakai tautan kabupaten di atas.</p>
 </section>
 
-<section class="kartu">
+<section class="kartu" id="cek-nisn">
 <h2>Cek NISN Murid</h2>
 <label for="cari-murid">NISN atau nama murid</label>
 <input id="cari-murid" type="search" placeholder="Contoh: 0119534796" autocomplete="off">
 <div class="hasil" id="hasil-murid"><p class="kecil">Ketik NISN (10 digit) atau nama murid untuk mengecek apakah datanya sudah tercatat benar.</p></div>
 </section>
 
-<section class="kartu">
+<section class="kartu" id="daftar-sekolah">
 <h2>Daftar Sekolah</h2>
 <div class="saring">
 <div><label for="cari-sekolah">Cari nama sekolah / NPSN</label><input id="cari-sekolah" type="search" placeholder="Contoh: Majenang" autocomplete="off"></div>
@@ -88,6 +119,8 @@ footer{text-align:center;color:var(--redup);font-size:13px;padding:8px 16px 28px
 </section>
 </main>
 <footer>Data peserta Tes Kemampuan Akademik (TKA) kelas 9 SMP Kabupaten Cilacap.</footer>
+</div>
+</div>
 <script>
 const LABEL={benar:'Data Sudah Benar',perbaikan:'Perlu Perbaikan',belum:'Belum Mengumpulkan'};
 let SEKOLAH=[],MURID=[],PETA={};
@@ -151,6 +184,19 @@ fetch('data.json').then(r=>r.json()).then(d=>{
 });
 ['cari-sekolah','saring-komda','saring-status'].forEach(id=>$(id).addEventListener('input',gambar));
 $('cari-murid').addEventListener('input',cekMurid);
+const tombolMenu=$('tombol-menu');
+function aturMenu(tampil){
+  document.body.classList.toggle('sembunyi',!tampil);
+  tombolMenu.setAttribute('aria-expanded',tampil?'true':'false');
+}
+if(window.innerWidth>760)aturMenu(true);
+tombolMenu.addEventListener('click',()=>aturMenu(document.body.classList.contains('sembunyi')));
+$('tirai').addEventListener('click',()=>aturMenu(false));
+document.querySelectorAll('#sidebar a').forEach(a=>a.addEventListener('click',()=>{
+  document.querySelectorAll('#sidebar a').forEach(x=>x.classList.remove('aktif'));
+  a.classList.add('aktif');
+  if(window.innerWidth<=760)aturMenu(false);
+}));
 </script>
 </body>
 </html>
