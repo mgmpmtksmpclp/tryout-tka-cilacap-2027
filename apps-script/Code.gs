@@ -38,6 +38,24 @@ function doPost(e) {
 
     if (!/^\d{8}$/.test(npsn)) return json_({ ok: false, pesan: 'NPSN tidak valid.' });
     if (!namaSekolah) return json_({ ok: false, pesan: 'Nama sekolah kosong.' });
+    // Jawaban pertanyaan keikutsertaan tryout (tanpa file):
+    // dicatat ke sheet "Keikutsertaan" pada spreadsheet log yang sama.
+    if (String(d.jenis || '') === 'keikutsertaan') {
+      var jawaban = String(d.jawaban || '').trim();
+      if (jawaban !== 'Ikut' && jawaban !== 'Tidak ikut') {
+        return json_({ ok: false, pesan: 'Jawaban tidak valid.' });
+      }
+      var ss = SpreadsheetApp.openById(SPREADSHEET_LOG_ID);
+      var sheetIkut = ss.getSheetByName('Keikutsertaan');
+      if (!sheetIkut) {
+        sheetIkut = ss.insertSheet('Keikutsertaan');
+        sheetIkut.appendRow(['Waktu', 'NPSN', 'Nama Sekolah', 'Status Data', 'Jawaban']);
+      }
+      var waktuIkut = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
+      sheetIkut.appendRow([waktuIkut, "'" + npsn, namaSekolah, status, jawaban]);
+      return json_({ ok: true, pesan: 'Jawaban keikutsertaan tercatat. Terima kasih.' });
+    }
+
     if (!pengirim) return json_({ ok: false, pesan: 'Nama pengirim wajib diisi.' });
     if (!wa) return json_({ ok: false, pesan: 'Nomor WhatsApp wajib diisi.' });
     if (!namaAsli || !isiBase64) return json_({ ok: false, pesan: 'File data peserta wajib dipilih.' });
