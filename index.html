@@ -209,6 +209,12 @@ html{scroll-behavior:auto}
 .ikut .jawaban.tampil{display:block;animation:masuk .45s cubic-bezier(.2,.9,.3,1.2) both}
 .ikut .jawaban .tombol{margin-top:12px;background:#facc15;color:#713f12}
 .tahun-ajaran{margin-top:6px;font-weight:700;letter-spacing:.04em;opacity:.95}
+.jadwal{background:linear-gradient(135deg,#0a3d91,#1565c0);color:#fff;border-radius:16px;padding:20px 22px;margin:0 0 20px;box-shadow:0 8px 24px rgba(10,61,145,.25)}
+.jadwal h3{margin:0 0 12px;font-size:1.15rem}
+.tabel-jadwal{width:100%;border-collapse:collapse}
+.tabel-jadwal th,.tabel-jadwal td{padding:10px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.25)}
+.tabel-jadwal th{font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;opacity:.85}
+.tabel-jadwal tr:last-child td{border-bottom:none}
 </style>
 </head>
 <body class="sembunyi">
@@ -233,6 +239,18 @@ html{scroll-behavior:auto}
 <main>
 <section class="kartu" id="ringkasan">
 <h2>Ringkasan</h2>
+
+<div class="jadwal">
+<h3>📅 Rencana Kegiatan Try Out</h3>
+<table class="tabel-jadwal">
+<thead><tr><th>Kegiatan</th><th>Hari, Tanggal</th></tr></thead>
+<tbody>
+<tr><td><strong>Try Out 1</strong></td><td>Rabu–Kamis, 13–14 Januari 2027</td></tr>
+<tr><td><strong>Try Out 2</strong></td><td>Rabu–Kamis, 17–18 Februari 2027</td></tr>
+<tr><td><strong>Try Out 3</strong></td><td>Kamis–Jumat, 18–19 Maret 2027</td></tr>
+</tbody>
+</table>
+</div>
 
 <div class="ikut" id="ikut">
 <h3>🎓 Apakah sekolah Bapak/Ibu ikut Try Out TKA?</h3>
