@@ -492,7 +492,7 @@ function gambarRekap(){
   $('rekap-info').textContent=`Menampilkan ${fmt(d.length)} dari ${fmt(REKAP.length)} sekolah yang sudah mengisi.`;
   $('rekap-isi').innerHTML=d.map(r=>{
     const sek=PETA[r.npsn]||{};
-    return `<tr><td><b>${r.namaSekolah}</b><br><span class="kecil">NPSN ${r.npsn}</span></td><td>${sek.komda||'-'}</td><td class="kecil">${r.status}</td><td><span class="lencana ${r.jawaban==='Ikut'?'b-benar':'b-belum'}">${r.jawaban}</span></td><td>${r.jumlahPeserta?fmt(r.jumlahPeserta):'-'}</td><td class="kecil">${r.waktu}</td></tr>`;
+    return `<tr><td><b>${r.namaSekolah}</b><br><span class="kecil">NPSN ${r.npsn}</span></td><td>${sek.komda||'-'}</td><td class="kecil">${r.status}</td><td><span class="lencana ${r.jawaban==='Ikut'?'b-benar':'b-belum'}">${r.jawaban}</span></td><td>${r.jumlahPeserta?fmt(r.jumlahPeserta):'-'}</td><td class="kecil">${(()=>{const t=new Date(r.waktu);return isNaN(t)?r.waktu:t.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})})()}</td></tr>`;
   }).join('')||'<tr><td colspan="6">Belum ada sekolah yang cocok dengan saringan.</td></tr>';
 }
 function muatRekap(){
