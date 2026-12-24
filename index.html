@@ -225,6 +225,7 @@ html{scroll-behavior:auto}
 <a href="#tautan-tryout">🔗 Tautan Tryout</a>
 <a href="#cek-nisn">🔎 Cek NISN Murid</a>
 <a href="#daftar-sekolah">🏫 Daftar Sekolah</a>
+<a href="#rekap-peserta">📋 Rekap Peserta</a>
 <a href="#upload-peserta">⬆️ Upload Peserta</a>
 </nav>
 <div id="tirai"></div>
@@ -279,6 +280,23 @@ html{scroll-behavior:auto}
 <div class="bungkus"><table>
 <thead><tr><th>Sekolah</th><th>Kecamatan</th><th>Komda</th><th>Peserta</th><th>Status</th><th>Keterangan</th><th></th></tr></thead>
 <tbody id="isi-daftar"></tbody>
+</table></div>
+</section>
+
+<section class="kartu" id="rekap-peserta">
+<h2>Rekap Peserta</h2>
+<p class="kecil">Sekolah yang sudah mengisi pertanyaan keikutsertaan Try Out TKA.</p>
+<div class="ringkas" id="rekap-ringkas" style="margin-bottom:14px"></div>
+<div class="saring">
+<div><label for="rekap-cari">Cari nama sekolah / NPSN</label><input id="rekap-cari" type="search" placeholder="Contoh: Majenang" autocomplete="off"></div>
+<div><label for="rekap-komda">Komda</label><select id="rekap-komda"><option value="">Semua Komda</option></select></div>
+<div><label for="rekap-jawaban">Jawaban</label><select id="rekap-jawaban">
+<option value="">Ikut &amp; Tidak Ikut</option><option value="Ikut">Ikut</option><option value="Tidak ikut">Tidak Ikut</option></select></div>
+</div>
+<p class="kecil" id="rekap-info">Memuat rekap…</p>
+<div class="bungkus"><table>
+<thead><tr><th>Sekolah</th><th>Komda</th><th>Status Data</th><th>Jawaban</th><th>Jumlah Peserta</th><th>Waktu Mengisi</th></tr></thead>
+<tbody id="rekap-isi"></tbody>
 </table></div>
 </section>
 <section class="kartu" id="upload-peserta">
@@ -381,7 +399,9 @@ fetch('data.json').then(r=>r.json()).then(d=>{
   [...new Set(SEKOLAH.map(s=>s.komda))].sort().forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;$('saring-komda').appendChild(o)});
   UPLOAD_URL=tautanSah(d.uploadUrl);
   $('daftar-npsn').innerHTML=SEKOLAH.map(x=>`<option value="${x.npsn}">${x.nama}</option>`).join('');
+  [...new Set(SEKOLAH.map(s=>s.komda))].sort().forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;$('rekap-komda').appendChild(o)});
   gambarTryout(d.tautanTryout);
+  muatRekap();
   gambar();
   infoUpload();
   if(!UPLOAD_URL)pesanUpload('info','Form upload sedang disiapkan. Silakan kembali lagi nanti, atau hubungi panitia MGMP.');
@@ -413,16 +433,27 @@ tampilBagian(document.getElementById(awal)?awal:'ringkasan');
 
 
 // pertanyaan keikutsertaan tryout
+let REKAP=[];
 function catatIkut(x,jawaban){
   if(!UPLOAD_URL)return;
   fetch(UPLOAD_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
     body:JSON.stringify({jenis:'keikutsertaan',npsn:x.npsn,namaSekolah:x.nama,
-      status:LABEL[x.status],jawaban:jawaban})}).catch(()=>{});
+      status:LABEL[x.status],jawaban:jawaban,jumlahPeserta:x.peserta||0})})
+  .then(r=>r.json()).then(j=>{
+    if(j.sudahMengisi)sudahMengisi(x,j.jawaban);
+    else muatRekap();
+  }).catch(()=>{});
+}
+function sudahMengisi(x,jawaban){
+  const box=$('ikut-jawaban');box.className='jawaban tampil';
+  box.innerHTML=`✅ Anda sudah mengisi, <b>${x.nama}</b>, dan menyatakan <b>${jawaban==='Ikut'?'ikut':'tidak ikut'}</b> Try Out TKA. Satu sekolah hanya bisa mengisi satu kali. Terima kasih.`;
 }
 function jawabIkut(ikut){
   const x=PETA[$('ikut-npsn').value.trim()],box=$('ikut-jawaban');
   box.className='jawaban tampil';
   if(!x){box.innerHTML='Silakan pilih dulu sekolah Bapak/Ibu pada kolom NPSN di atas, supaya jawaban tercatat untuk sekolah yang tepat.';$('ikut-npsn').focus();return}
+  const lama=REKAP.find(r=>r.npsn===x.npsn);
+  if(lama){sudahMengisi(x,lama.jawaban);return}
   catatIkut(x,ikut?'Ikut':'Tidak ikut');
   if(!ikut){
     box.innerHTML=`Terima kasih, <b>${x.nama}</b>. Jawaban Bapak/Ibu sudah kami catat. Semoga sukses selalu untuk sekolah Bapak/Ibu. 🙏`;
@@ -443,6 +474,34 @@ function jawabIkut(ikut){
 }
 $('ikut-ya').addEventListener('click',()=>jawabIkut(true));
 $('ikut-tidak').addEventListener('click',()=>jawabIkut(false));
+
+
+function gambarRekap(){
+  const q=$('rekap-cari').value.trim().toLowerCase(),k=$('rekap-komda').value,j=$('rekap-jawaban').value;
+  const d=REKAP.filter(r=>{
+    const sek=PETA[r.npsn]||{};
+    return (!q||r.namaSekolah.toLowerCase().includes(q)||r.npsn.includes(q))
+      &&(!k||sek.komda===k)&&(!j||r.jawaban===j);
+  });
+  const ikut=REKAP.filter(r=>r.jawaban==='Ikut'),tidak=REKAP.filter(r=>r.jawaban!=='Ikut');
+  const pesertaIkut=ikut.reduce((a,r)=>a+(r.jumlahPeserta||0),0);
+  $('rekap-ringkas').innerHTML=[
+    [ikut.length,'Sekolah Ikut','st-benar'],[tidak.length,'Sekolah Tidak Ikut','st-belum'],
+    [pesertaIkut,'Peserta dari Sekolah Ikut','st-peserta'],[REKAP.length,'Sudah Mengisi','st-sekolah']
+  ].map(x=>`<div class="angka ${x[2]}"><b>${fmt(x[0])}</b><span>${x[1]}</span></div>`).join('');
+  $('rekap-info').textContent=`Menampilkan ${fmt(d.length)} dari ${fmt(REKAP.length)} sekolah yang sudah mengisi.`;
+  $('rekap-isi').innerHTML=d.map(r=>{
+    const sek=PETA[r.npsn]||{};
+    return `<tr><td><b>${r.namaSekolah}</b><br><span class="kecil">NPSN ${r.npsn}</span></td><td>${sek.komda||'-'}</td><td class="kecil">${r.status}</td><td><span class="lencana ${r.jawaban==='Ikut'?'b-benar':'b-belum'}">${r.jawaban}</span></td><td>${r.jumlahPeserta?fmt(r.jumlahPeserta):'-'}</td><td class="kecil">${r.waktu}</td></tr>`;
+  }).join('')||'<tr><td colspan="6">Belum ada sekolah yang cocok dengan saringan.</td></tr>';
+}
+function muatRekap(){
+  if(!UPLOAD_URL)return;
+  fetch(UPLOAD_URL+'?jenis=keikutsertaan').then(r=>r.json()).then(j=>{
+    if(j.ok){REKAP=j.data||[];gambarRekap();}
+  }).catch(()=>{$('rekap-info').textContent='Rekap belum bisa dimuat. Periksa koneksi lalu muat ulang halaman.';});
+}
+['rekap-cari','rekap-komda','rekap-jawaban'].forEach(id=>$(id).addEventListener('input',gambarRekap));
 
 function pesanUpload(jenis,teks){
   const p=$('up-pesan');p.className='pesan '+jenis;p.textContent=teks;

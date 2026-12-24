@@ -19,7 +19,25 @@ var SPREADSHEET_LOG_ID = '151m7BiFebJNtaXP2X6hFMR_i-js8KZ3q29yLLYj-6Hw';
 var MAKS_BYTE = 10 * 1024 * 1024; // 10 MB
 var EKSTENSI_OK = ['xlsx', 'xls', 'csv'];
 
-function doGet() {
+function doGet(e) {
+  // Rekap keikutsertaan untuk menu Rekap Peserta di aplikasi.
+  if (e && e.parameter && e.parameter.jenis === 'keikutsertaan') {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_LOG_ID);
+    var sheet = ss.getSheetByName('Keikutsertaan');
+    var baris = [];
+    if (sheet && sheet.getLastRow() > 1) {
+      var nilai = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getValues();
+      nilai.forEach(function (r) {
+        if (!String(r[1]).trim()) return;
+        baris.push({
+          waktu: String(r[0]), npsn: String(r[1]).trim(), namaSekolah: String(r[2]),
+          status: String(r[3]), jawaban: String(r[4]),
+          jumlahPeserta: Number(r[5]) || 0
+        });
+      });
+    }
+    return json_({ ok: true, data: baris });
+  }
   return json_({ ok: true, pesan: 'Backend Upload Perbaikan Data Peserta TKA aktif.' });
 }
 
@@ -49,10 +67,24 @@ function doPost(e) {
       var sheetIkut = ss.getSheetByName('Keikutsertaan');
       if (!sheetIkut) {
         sheetIkut = ss.insertSheet('Keikutsertaan');
-        sheetIkut.appendRow(['Waktu', 'NPSN', 'Nama Sekolah', 'Status Data', 'Jawaban']);
+        sheetIkut.appendRow(['Waktu', 'NPSN', 'Nama Sekolah', 'Status Data', 'Jawaban', 'Jumlah Peserta']);
+      }
+      // Satu sekolah hanya bisa mengisi satu kali.
+      if (sheetIkut.getLastRow() > 1) {
+        var lama = sheetIkut.getRange(2, 1, sheetIkut.getLastRow() - 1, 6).getValues();
+        for (var i = 0; i < lama.length; i++) {
+          if (String(lama[i][1]).trim() === npsn) {
+            return json_({
+              ok: false, sudahMengisi: true, jawaban: String(lama[i][4]),
+              pesan: 'Sekolah ini sudah mengisi dan menyatakan ' +
+                (String(lama[i][4]) === 'Ikut' ? 'ikut' : 'tidak ikut') + ' Try Out TKA.'
+            });
+          }
+        }
       }
       var waktuIkut = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
-      sheetIkut.appendRow([waktuIkut, "'" + npsn, namaSekolah, status, jawaban]);
+      sheetIkut.appendRow([waktuIkut, "'" + npsn, namaSekolah, status, jawaban,
+        Number(d.jumlahPeserta) || 0]);
       return json_({ ok: true, pesan: 'Jawaban keikutsertaan tercatat. Terima kasih.' });
     }
 
